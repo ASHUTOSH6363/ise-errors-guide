@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>Cisco ISE & Catalyst Errors — Interactive Guide</title>
+	<link rel="stylesheet" href="styles.css" />
+	<script src="https://unpkg.com/mermaid@10.4.0/dist/mermaid.min.js"></script>
+	<meta name="description" content="Interactive reference for Cisco ISE message codes, troubleshooting flows, and packet diagrams." />
+</head>
+<body class="light">
+	<header class="site-header">
+		<div class="container">
+			<h1>Cisco ISE & Catalyst Errors — Interactive Guide</h1>
+			<p class="tagline">Concise message codes, root-cause analysis, and packet-flow diagrams for operational troubleshooting.</p>
+		</div>
+	</header>
+
+	<nav class="topnav container">
+		<a href="#overview">Overview</a>
+		<a href="#message-codes">Message Codes</a>
+		<a href="#troubleshooting">Troubleshooting</a>
+		<a href="#packet-flow">Packet Flow</a>
+		<a href="#interactive">Interactive Logs</a>
+		<a href="#resources">Resources</a>
+	</nav>
+
+	<main class="container">
+		<section id="overview" class="card">
+			<h2>Overview</h2>
+			<p>This reference consolidates Cisco ISE message codes (authentication, accounting, profiler, certificates, and RADIUS drops) and high-impact Catalyst Center errors into a single, searchable resource.</p>
+			<p>Use the interactive log simulator to reproduce common scenarios and visualize packet flows for RADIUS and EAP-TLS handshakes.</p>
+		</section>
+
+		<section id="message-codes" class="card">
+			<h2>Key Message Codes (Expanded)</h2>
+			<div class="grid">
+				<div>
+					<h3>Success (52xx)</h3>
+					<ul>
+						<li><strong>5200:</strong> Authentication succeeded — Generic RADIUS success for username/password or EAP (common).</li>
+						<li><strong>5201:</strong> PEAP Authentication succeeded — Inner auth completed.</li>
+						<li><strong>5220:</strong> EAP-TLS Authentication succeeded — Client certificate verified and accepted.</li>
+						<li><strong>5280:</strong> MAC Authentication Bypass success (MAB accepted).</li>
+						<li><strong>5290:</strong> Guest portal authentication success.</li>
+					</ul>
+				</div>
+
+				<div>
+					<h3>Failures (54xx)</h3>
+					<ul>
+						<li><strong>5400:</strong> Authentication failed — password, policy, or EAP mismatch.</li>
+						<li><strong>5405:</strong> RADIUS request dropped — often shared-secret mismatch.</li>
+						<li><strong>5411:</strong> Supplicant stopped responding — client-side abort or driver bug.</li>
+						<li><strong>5413:</strong> Duplicate request dropped — indicates high latency or retries from NAD.</li>
+						<li><strong>5436:</strong> Missing Message-Authenticator attribute — NAD not adding HMAC.</li>
+						<li><strong>5440:</strong> Endpoint abandoned EAP session — common with roaming or unstable Wi‑Fi.</li>
+						<li><strong>5460:</strong> RADIUS timeout — no response from ISE, possible network or service down.</li>
+					</ul>
+				</div>
+
+				<div>
+					<h3>Accounting & Session (3xxx)</h3>
+					<ul>
+						<li><strong>3000:</strong> Accounting Start — session created; track start time and NAS-IP.</li>
+						<li><strong>3001:</strong> Accounting Stop — session ended; useful for disconnect reason and bytes.</li>
+						<li><strong>3002:</strong> Interim Update — periodic usage update for long-lived sessions.</li>
+						<li><strong>3050:</strong> Accounting Stop — abrupt disconnect/timeout reason codes may be present.</li>
+					</ul>
+				</div>
+
+				<div>
+					<h3>Profiler & Endpoint (80xxx / 11xxx)</h3>
+					<ul>
+						<li><strong>80002:</strong> Profiler endpoint newly detected — first time ISE saw this MAC.</li>
+						<li><strong>80003:</strong> Profile transitioned — ISE updated device classification based on probes.</li>
+						<li><strong>11006:</strong> Profiler policy mismatch — attributes insufficient for classification.</li>
+						<li><strong>11005:</strong> Authorization failed — policy denies access despite successful auth.</li>
+						<li><strong>80004:</strong> Profiler learning error — probing failed or returned unexpected attributes.</li>
+					</ul>
+				</div>
+
+				<div>
+					<h3>Active Directory & Identity (24xxx)</h3>
+					<ul>
+						<li><strong>24408:</strong> Wrong password — AD validated identity but rejected credential.</li>
+						<li><strong>24422:</strong> Account locked out — AD returned disabled/locked state.</li>
+						<li><strong>24423:</strong> Account disabled — user cannot authenticate until re-enabled.</li>
+						<li><strong>24206:</strong> AD connection error — LDAP/replication or port reachability problem.</li>
+						<li><strong>22056:</strong> Subject not found — username not present in configured join point.</li>
+						<li><strong>24600:</strong> AD timeout or RPC failure — firewall/latency problems between ISE and DCs.</li>
+					</ul>
+				</div>
+
+				<div>
+					<h3>Certificates & EAP-TLS (12xxx)</h3>
+					<ul>
+						<li><strong>12514:</strong> EAP-TLS failed TLS handshake — server cert not trusted by client.</li>
+						<li><strong>12520:</strong> Client certificate revoked — CRL/OCSP flagged the cert.</li>
+						<li><strong>12935:</strong> Supplicant stopped responding during EAP-TLS — client aborted.</li>
+						<li><strong>12530:</strong> Server certificate expired — renew the EAP server cert on ISE.</li>
+						<li><strong>12540:</strong> PKI CRL retrieval failure — ISE cannot reach CRL distribution points.</li>
+					</ul>
+				</div>
+
+			</div>
+		</section>
+
+		<section id="troubleshooting" class="card">
+			<h2>Troubleshooting & Runbook (Expanded)</h2>
+			<p>Targeted diagnostics, CLI checks, packet captures, and remediation steps for a broad range of ISE and NAD errors.</p>
+
+			<div class="faq">
+				<details>
+					<summary><strong>5400 — Authentication failed</strong></summary>
+					<div class="detail">
+						<p>Symptoms: Access-Reject in live logs with reasons like "Invalid credentials", "Policy mismatch", or "EAP failure".</p>
+						<ol>
+							<li>Live Logs → Detailed Authentication Report → copy Failure Reason and "Other Attributes".</li>
+							<li>Confirm client EAP method and inner identity mapping. If PEAP vs EAP-TLS mismatch, update Allowed Protocols or client config.</li>
+							<li>Run AD query tests from ISE (ISE Diagnostics → LDAP test) and inspect DC security logs for failed binds.</li>
+							<li>Packet-capture: on ISE MnT capture RADIUS exchange to inspect AVPs and EAP payloads. Command (ISE CLI): <code>system support dump</code> or use MnT packet capture.</li>
+							<li>Temporary workaround: Allow fallback authorization to a permissive policy set to restore connectivity while debugging.</li>
+						</ol>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>5411 — Supplicant stopped responding</strong></summary>
+					<div class="detail">
+						<p>Symptoms: EAP exchange timeouts, client fails to reply during handshake.</p>
+						<ul>
+							<li>Collect client logs: Windows Event Viewer (WLAN-AutoConfig/Wired-AutoConfig), macOS Console, or Android logs.</li>
+							<li>Check client NIC drivers and power settings; disable Bluetooth coexistence and aggressive power-save for testing.</li>
+							<li>Inspect switch port for err-disable, high CPU, or interface flaps (`show interface status`, `show logging`).</li>
+							<li>Capture EAPOL frames at the switch or tap the AP to ensure frames reach the ISE via NAD.</li>
+						</ul>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>5440 — Endpoint abandoned EAP session (roaming)</strong></summary>
+					<div class="detail">
+						<p>Symptoms: Rapid repeated Access-Request from same MAC but different NAS-IP/SSID.</p>
+						<ol>
+							<li>On WLC or AP controller, review roam event logs and PMK cache hits/misses.</li>
+							<li>Enable 802.11r and ensure RADIUS key caching is supported and configured consistently across controllers.</li>
+							<li>Check RF environment with spectrum analyzer; poor SNR or co-channel interference can cause clients to give up authentication.</li>
+						</ol>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>5405 / 5413 / 5436 — RADIUS drops, duplicates, Message-Authenticator</strong></summary>
+					<div class="detail">
+						<p>Symptoms: Packets dropped by ISE with notes about duplicates or missing Message-Authenticator.</p>
+						<ol>
+							<li>Check NAD and ISE shared secrets. Re-enter secrets to prevent hidden character issues.</li>
+							<li>On Cisco IOS/NX-OS: ensure <code>radius-server host &lt;ip&gt; auth-port 1812 acct-port 1813</code> and <code>radius-server key &lt;secret&gt;</code> are consistent.</li>
+							<li>Enable `radius-server require message-authenticator all` when using MSCHAPv2 or when ISE enforces HMAC.</li>
+							<li>For duplicates: increase NAD timeout to 5s; verify network latency using `ping`/`traceroute` to ISE from NAD.</li>
+							<li>Capture traffic on NAD and ISE to correlate retransmissions and ensure NAT or load balancer isn't altering packets.</li>
+						</ol>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>AD Errors — 24408 / 24422 / 24423 / 24206</strong></summary>
+					<div class="detail">
+						<p>Symptoms: AD returns credential failure, locked/disabled responses, or ISE cannot communicate with DCs.</p>
+						<ul>
+							<li><strong>24408 (Wrong password):</strong> Validate user-entered credential. Check for devices with cached credentials performing brute-force attempts (old phones, tablets, services).</li>
+							<li><strong>24422/24423 (Locked/Disabled):</strong> Unlock user and correlate lockout source with DC logs, check for service accounts or scheduled tasks using wrong credentials.</li>
+							<li><strong>24206 (AD connection error):</strong> Test LDAP bind from ISE. Verify DNS resolution for DCs and confirm required ports are open.</li>
+						</ul>
+						<p>Advanced checks: Run `nltest /sc_query:&lt;domain&gt;` from a Windows host to verify secure channel status. Use `dcdiag` and `repadmin` on DCs to check replication problems.</p>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>Certificates & EAP-TLS — 12514 / 12520 / 12530 / 12540</strong></summary>
+					<div class="detail">
+						<p>Symptoms: TLS handshake fails, OCSP/CRL errors, expired or missing certs.</p>
+						<ol>
+							<li>Verify ISE EAP cert: check notBefore/notAfter, SANs, and that the private key is installed.</li>
+							<li>Ensure clients have the Root and intermediate CA certificates installed in their trust store.</li>
+							<li>Check CRL Distribution Points and OCSP responder accessibility from ISE (use `curl`/`openssl s_client -connect`).</li>
+							<li>If CRL/OCSP unavailable, consider short-term policy to bypass revocation checks for troubleshooting, but revert once fixed.</li>
+							<li>Review PKI issuance templates to ensure client certs include proper EKUs and Client Authentication OID.</li>
+						</ol>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>11005 — Authorization failed</strong></summary>
+					<div class="detail">
+						<p>Symptoms: Authentication accepted but policy denies network access or places user in restricted role/VLAN.</p>
+						<ol>
+							<li>Open Authentication Flow Diagnostics. Identify which policy/condition returned a deny or applied a restrictive authorization profile.</li>
+							<li>Check Profiler results—if device classified as Unknown, authorization rule requiring a device tag may fail.</li>
+							<li>Audit AD group conditions and attribute mappings used by authorization rules.</li>
+							<li>Use a temporary policy that grants minimal access to validate connectivity, then refine rules.</li>
+						</ol>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>3000 / 3001 / 3002 — Accounting anomalies</strong></summary>
+					<div class="detail">
+						<p>Symptoms: Missing accounting start/stop or incorrect session duration/bytes.</p>
+						<ul>
+							<li>Ensure NAD is sending accounting packets (check NAD config and syslogs).</li>
+							<li>Correlate RADIUS accounting packets in packet-capture with ISE MnT receipts to find drops.</li>
+							<li>Check for NAT or proxy between NAD and ISE blocking UDP fragments—prefer TCP/TLS syslog for reliability.</li>
+						</ul>
+					</div>
+				</details>
+
+				<details>
+					<summary><strong>80002 / 80003 / Profiler issues</strong></summary>
+					<div class="detail">
+						<p>Symptoms: Endpoint shows as Unknown or profiler transitions are incorrect.</p>
+						<ol>
+							<li>Open Profiler > Endpoint Classification and view collected attributes (DHCP, HTTP, CDP, LLDP, SNMP).</li>
+							<li>If only MAC present, enable DHCP probes or verify NAD is sending RADIUS attributes like called-station-id, calling-station-id.</li>
+							<li>Consider enabling additional probes (HTTP, SNMP) or adjusting profiler thresholds to improve accuracy.</li>
+						</ol>
+					</div>
+				</details>
+
+			</div>
+		</section>
+
+		<section id="packet-flow" class="card">
+			<h2>Packet Flow Diagrams</h2>
+			<p>Visual packet flows for common operations. Click to render diagrams.</p>
+
+			<div class="diagram-grid">
+				<div class="diagram">
+					<h4>RADIUS Authentication Flow</h4>
+					<div class="mermaid" id="rad_flow">sequenceDiagram
+	participant Supplicant as Client
+	participant NAD as Switch/WLC
+	participant ISE as ISE (PSN)
+	participant AD as Active Directory
+
+	Supplicant->>NAD: 802.1X/EAP Start
+	NAD->>ISE: RADIUS Access-Request (EAP-Start)
+	ISE->>AD: LDAP bind (lookup user)
+	AD-->>ISE: LDAP response
+	ISE-->>NAD: Access-Challenge (EAP Identity/Request)
+	Supplicant->>NAD: EAP-Response (credentials)
+	NAD->>ISE: Access-Request (EAP-Response)
+	ISE->>AD: Verify credentials
+	AD-->>ISE: Success/Fail
+	ISE-->>NAD: Access-Accept / Access-Reject
+	NAD-->>Supplicant: EAP-Success / EAP-Failure</div>
+				</div>
+
+				<div class="diagram">
+					<h4>EAP-TLS Handshake (Simplified)</h4>
+					<div class="mermaid" id="eap_tls">sequenceDiagram
+	participant C as Client
+	participant N as NAD
+	participant I as ISE
+
+	C->>N: EAP-TLS ClientHello
+	N->>I: Access-Request (includes ClientHello)
+	I->>C: TLS ServerHello / Certificate
+	C->>I: ClientCertificate (if requested)
+	I->>OCSP: Check revocation
+	OCSP-->>I: Good/Revoked
+	I->>N: Access-Accept / Reject
+	N->>C: EAP-Success / Failure</div>
+				</div>
+			</div>
+			<p class="note">Tip: Use OCSP/CRL reachability tests from ISE to validate certificate flows.</p>
+		</section>
+
+		<section id="interactive" class="card">
+			<h2>Interactive Logs & Simulator</h2>
+			<p>Filter sample logs, search text, and simulate a code-focused triage.</p>
+
+			<div class="controls">
+				<label>Filter by code:
+					<select id="codeFilter">
+						<option value="all">All</option>
+					</select>
+				</label>
+				<label>Search text:
+					<input id="searchInput" placeholder="username, mac, ssid, reason..." />
+				</label>
+				<button id="resetBtn">Reset</button>
+			</div>
+
+			<div id="logs" class="logs"></div>
+		</section>
+
+		<section id="resources" class="card">
+			<h2>Resources & Next Steps</h2>
+			<ul>
+				<li>Forward Failed Attempts and Administrative Audit logs to your SIEM using TCP/TLS.</li>
+				<li>Keep local MnT retention short; forward long-term to remote Syslog for compliance.</li>
+				<li>Test fixes in a lab (EVE-NG/PNETLab) before production changes.</li>
+			</ul>
+		</section>
+	</main>
+
+	<footer class="site-footer">
+		<div class="container">Created for operational troubleshooting — interactive guide.</div>
+	</footer>
+
+	<script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+/* Light theme, simple responsive layout */
+:root{
+  --bg:#f7f9fc;
+  --card:#ffffff;
+  --muted:#6b7280;
+  --accent:#0b6efd;
+  --border:#e6eef8;
+  --shadow: 0 6px 18px rgba(11,110,253,0.06);
+  --radius:10px;
+  --container:1100px;
+}
+*{box-sizing:border-box}
+body{font-family:Inter,Segoe UI,Arial,sans-serif;margin:0;background:var(--bg);color:#0f1724}
+.container{max-width:var(--container);margin:0 auto;padding:20px}
+.site-header{background:linear-gradient(90deg,#fff 0%, #f4fbff 100%);border-bottom:1px solid var(--border)}
+.site-header h1{margin:8px 0;font-size:20px}
+.tagline{margin:0;color:var(--muted);font-size:13px}
+.topnav{display:flex;gap:12px;flex-wrap:wrap;padding:12px 20px;background:transparent}
+.topnav a{color:var(--accent);text-decoration:none;font-weight:600}
+.card{background:var(--card);border-radius:var(--radius);padding:18px;margin:18px 0;box-shadow:var(--shadow);border:1px solid var(--border)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.faq details{margin:10px 0;padding:10px;border-radius:8px;background:#fbfdff}
+.faq summary{font-size:15px;cursor:pointer}
+.diagram-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.diagram{background:#fbfdff;padding:12px;border-radius:8px;border:1px solid var(--border)}
+.note{color:var(--muted);font-size:13px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.controls label{font-size:14px;color:var(--muted)}
+.controls input, .controls select{padding:8px;border-radius:6px;border:1px solid #d6e4fb}
+.logs{margin-top:12px}
+.log-item{padding:12px;border-radius:8px;border:1px solid #e7f0ff;background:linear-gradient(180deg,#fff,#fbfdff);margin-bottom:10px;display:flex;justify-content:space-between;align-items:flex-start}
+.log-left{max-width:76%}
+.log-meta{font-size:13px;color:var(--muted);margin-bottom:6px}
+.log-code{font-weight:700;color:var(--accent);margin-right:8px}
+.log-actions button{background:transparent;border:1px solid var(--border);padding:6px 8px;border-radius:6px;cursor:pointer}
+.site-footer{padding:18px;border-top:1px solid var(--border);text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:800px){.diagram-grid{grid-template-columns:1fr}.topnav{overflow:auto;padding:8px}}
